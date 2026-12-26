@@ -102,6 +102,6 @@ await app.register(async (api) => {
   })
 })
 
-await app.listen({ port: config.ports.agent, host: config.skipLogin ? '127.0.0.1' : '0.0.0.0' })
+await app.listen({ port: config.ports.agent, host: '0.0.0.0' })
 log.info({ port: config.ports.agent }, 'refund agent ready')
 shutdownOnSignal(() => app.close())

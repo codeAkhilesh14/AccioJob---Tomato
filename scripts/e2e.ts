@@ -7,7 +7,7 @@ const env: Record<string, string> = {
   ...infra, NODE_ENV: 'test', GROQ_API_KEY: '', GEMINI_API_KEY: '', MOCK_PORT: '4300', MOCK_PROVIDER_URL: 'http://127.0.0.1:4300',
   GATEWAY_PORT: '4200', CONTROL_PORT: '4201', AGENT_PORT: '4202', GATEWAY_URL: 'http://127.0.0.1:4200', EVAL_HOOKS: 'true', FIRST_BYTE_TIMEOUT_MS: process.argv[2] === '--hold' ? '20000' : '1000',
   CACHE_LOOKUP_TIMEOUT_MS: process.argv[2] === '--hold' ? '250' : '2000', LOG_LEVEL: 'warn', ADMIN_PASSWORD: 'admin-dev', VIEWER_PASSWORD: 'viewer-dev', ADMIN_EMAIL: 'admin@tomato.local', VIEWER_EMAIL: 'viewer@tomato.local',
-  SESSION_SECRET: 'test', INTERNAL_KEY: 'test-internal', SKIP_LOGIN: '', MCP_TOKEN: 'test-mcp', AGENT_API_KEY: 'tk_test_agent',
+  SESSION_SECRET: 'test', INTERNAL_KEY: 'test-internal', QUICK_LOGIN: '', MCP_TOKEN: 'test-mcp', AGENT_API_KEY: 'tk_test_agent',
 }
 let code = 1
 try {

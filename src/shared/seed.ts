@@ -3,13 +3,13 @@ import { hashPassword } from './auth.ts'
 import { config } from './config.ts'
 import { json, sql } from './db.ts'
 
-/** Starting data. Safe to run on every deploy: nothing that exists is overwritten. */
+/** Starting data. Safe to run on every deploy: only the two passwords follow the environment, nothing else that exists is overwritten. */
 export async function seed() {
   for (const role of ['admin', 'viewer'] as const) {
     const password = process.env[`${role.toUpperCase()}_PASSWORD`] || (config.production ? '' : `${role}-dev`)
     const email = process.env[`${role.toUpperCase()}_EMAIL`] || `${role}@tomato.local`
     if (!password && role === 'admin') throw new Error('ADMIN_PASSWORD must be set in production')
-    if (password) await sql`insert into users ${sql({ email, role, pass_hash: hashPassword(password) })} on conflict do nothing`
+    if (password) await sql`insert into users ${sql({ email, role, pass_hash: hashPassword(password) })} on conflict (email) do update set pass_hash = excluded.pass_hash`
   }
 
   const team = async (name: string, extra: Record<string, unknown>) => {

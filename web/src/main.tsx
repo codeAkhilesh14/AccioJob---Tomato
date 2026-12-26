@@ -35,9 +35,6 @@ function Theme() {
     <button key={t} aria-pressed={now === t} onClick={() => pick(t)}><Icon name={t} />{name}</button>)}</div>
 }
 
-/** The session SKIP_LOGIN gives. There is nothing to sign out of. */
-const LOCAL = 'local@tomato.local'
-
 function App() {
   const me = useGet<Me>('/api/me')
   const client = useQueryClient()
@@ -57,9 +54,8 @@ function App() {
           <footer>
             <Theme />
             <div className="account"><span className="avatar" aria-hidden="true">{me.data.email[0]!.toUpperCase()}</span>
-              {me.data.email === LOCAL ? <div><strong>Local mode</strong><small>Sign-in is off</small></div>
-                : <><div><strong title={me.data.email}>{me.data.email}</strong><small>{me.data.role === 'viewer' ? 'Read-only' : 'Admin'}</small></div>
-                  <button className="out" aria-label="Sign out" title="Sign out" onClick={signOut}><Icon name="signOut" /></button></>}
+              <div><strong title={me.data.email}>{me.data.email}</strong><small>{me.data.role === 'viewer' ? 'Read-only' : 'Admin'}</small></div>
+              <button className="out" aria-label="Sign out" title="Sign out" onClick={signOut}><Icon name="signOut" /></button>
             </div>
           </footer>
         </div>
@@ -85,23 +81,42 @@ function App() {
   )
 }
 
+const CALLERS = ['Customer support', 'Search', 'Marketing', 'Refunds', 'Rider app']
+const QUICK = [['admin', 'Open as admin', 'Can change everything'], ['viewer', 'Open as viewer', 'Can look, not change']] as const
+
 function Login() {
   const send = useSend()
+  const quick = useGet<{ on: boolean }>('/api/auth/quick').data?.on
   const [form, setForm] = useState({ email: '', password: '' })
+  const [shown, setShown] = useState(false)
   return (
     <div className="login">
       <aside>
         <div className="brand"><Logo size={34} />Tomato AI Platform</div>
         <p>Every model call, through one gateway.</p>
-        <Logo size={520} />
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{CALLERS.map((c, i) => {
+          const y = 46 + i * 11
+          const d = `H38 C70,${y} 72,${47 + i * 1.5} 100,${47 + i * 1.5}`
+          return <g key={c}><path d={`M0,${y} ${d}`} /><path className="pulse" d={`M35,${y} ${d}`} /></g>
+        })}</svg>
+        <ul>{CALLERS.map((c, i) => <li key={c} style={{ top: `${46 + i * 11}%` }}>{c}</li>)}</ul>
+        <div className="gate" data-busy={send.isPending || undefined}><Logo size={250} /></div>
       </aside>
-      <form onSubmit={(e) => { e.preventDefault(); send.mutate(['POST', '/api/auth/login', form]) }}>
+      <main>
         <h1>Sign in</h1>
-        <label>Email<input type="email" autoComplete="username" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        <label>Password<input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
-        <Problem error={send.error} />
-        <button className="primary" disabled={send.isPending}>Sign in</button>
-      </form>
+        {quick && <><div className="quick">{QUICK.map(([role, name, what]) =>
+          <button key={role} disabled={send.isPending} onClick={() => send.mutate(['POST', '/api/auth/quick', { role }])}><Icon name={role} /><span><strong>{name}</strong><small>{what}</small></span></button>)}</div>
+          <p className="or">or with a password</p></>}
+        <form onSubmit={(e) => { e.preventDefault(); send.mutate(['POST', '/api/auth/login', form]) }}>
+          <label>Email<input type="email" autoComplete="username" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+          <label htmlFor="password">Password</label>
+          <div className="secret"><input id="password" type={shown ? 'text' : 'password'} autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <button type="button" aria-pressed={shown} aria-label="Show password" onClick={() => setShown(!shown)}>{shown ? 'Hide' : 'Show'}</button></div>
+          <Problem error={send.error} />
+          <button className="primary" disabled={send.isPending}>{send.isPending ? 'Signing in…' : 'Sign in'}</button>
+        </form>
+        {quick && <p className="muted small">Both passwords are in the <code>.env</code> file, after <code>ADMIN_PASSWORD=</code> and <code>VIEWER_PASSWORD=</code>.</p>}
+      </main>
     </div>
   )
 }

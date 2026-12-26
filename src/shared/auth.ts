@@ -17,7 +17,6 @@ export function signSession(s: Omit<Session, 'exp'>) {
 }
 
 export function readSession(token: string | undefined): Session | undefined {
-  if (config.skipLogin) return { email: 'local@tomato.local', role: 'admin', exp: Infinity }
   const [payload, signature] = (token ?? '').split('.')
   if (!payload || !signature) return
   const expected = Buffer.from(mac(payload))

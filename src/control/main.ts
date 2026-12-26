@@ -1,6 +1,6 @@
 import cookie from '@fastify/cookie'
 import serveStatic from '@fastify/static'
-import Fastify, { type FastifyRequest } from 'fastify'
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { z } from 'zod'
@@ -41,13 +41,23 @@ async function limit(req: FastifyRequest, name: string, max: number, seconds: nu
 
 app.get('/healthz', async () => ({ ok: true }))
 
+function signIn(req: FastifyRequest, reply: FastifyReply, { email, role }: Pick<Session, 'email' | 'role'>) {
+  reply.setCookie(COOKIE, signSession({ email, role }), { path: '/', httpOnly: true, sameSite: 'strict', secure: req.protocol === 'https', maxAge: SESSION_HOURS * 3600 })
+  return { email, role }
+}
+
 app.post('/api/auth/login', async (req, reply) => {
   await limit(req, 'login', 10, 60)
   const { email, password } = z.object({ email: z.string(), password: z.string().max(200) }).parse(req.body)
   const [user] = await sql<{ email: string; role: Session['role']; pass_hash: string }[]>`select * from users where email = ${email.trim().toLowerCase()}`
   if (!user || !checkPassword(password, user.pass_hash)) return reply.code(401).send({ error: 'Wrong email or password.' })
-  reply.setCookie(COOKIE, signSession(user), { path: '/', httpOnly: true, sameSite: 'strict', secure: req.protocol === 'https', maxAge: SESSION_HOURS * 3600 })
-  return { email: user.email, role: user.role }
+  return signIn(req, reply, user)
+})
+app.get('/api/auth/quick', async () => ({ on: config.quickLogin }))
+if (config.quickLogin) app.post('/api/auth/quick', async (req, reply) => {
+  const { role } = z.object({ role: z.enum(['admin', 'viewer']) }).parse(req.body)
+  const [user] = await sql<{ email: string; role: Session['role'] }[]>`select email, role from users where role = ${role} limit 1`
+  return user ? signIn(req, reply, user) : reply.code(404).send({ error: `There is no ${role} account.` })
 })
 app.post('/api/auth/logout', async (_req, reply) => reply.clearCookie(COOKIE, { path: '/' }).send({ ok: true }))
 
@@ -74,6 +84,6 @@ if (existsSync(web)) {
     req.method === 'GET' && !req.url.startsWith('/api') ? reply.header('cache-control', 'no-cache').sendFile('index.html') : reply.code(404).send({ error: 'Not found.' }))
 }
 
-await app.listen({ port: config.ports.control, host: config.skipLogin ? '127.0.0.1' : '0.0.0.0' })
+await app.listen({ port: config.ports.control, host: config.quickLogin ? '127.0.0.1' : '0.0.0.0' })
 log.info({ port: config.ports.control }, 'control plane ready')
 shutdownOnSignal(() => app.close())

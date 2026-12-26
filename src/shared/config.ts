@@ -18,8 +18,8 @@ export const config = {
   redisUrl: env.REDIS_URL || 'redis://127.0.0.1:6390',
   ports: { gateway: num('GATEWAY_PORT', 4000), control: num('CONTROL_PORT', 4001), agent: num('AGENT_PORT', 4002) },
   gatewayUrl: env.GATEWAY_URL || `http://127.0.0.1:${num('GATEWAY_PORT', 4000)}`,
-  /** Everyone is admin, so never in production, and the services then listen on this machine only. */
-  skipLogin: env.NODE_ENV !== 'production' && env.SKIP_LOGIN === 'true',
+  /** The sign-in page signs anyone in without a password, so never in production, and the control plane then listens on this machine only. */
+  quickLogin: env.NODE_ENV !== 'production' && env.QUICK_LOGIN === 'true',
   sessionSecret: secret('SESSION_SECRET'),
   internalKey: secret('INTERNAL_KEY'),
   agentKey: secret('AGENT_API_KEY'),

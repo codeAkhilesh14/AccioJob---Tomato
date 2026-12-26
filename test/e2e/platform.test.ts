@@ -18,6 +18,8 @@ test('access: anonymous is refused, viewer reads but cannot change', async () =>
   assert.equal((await fetch(`${CONTROL}/api/teams`)).status, 401)
   assert.equal((await fetch(`${AGENT}/api/agent/orders`)).status, 401)
   assert.equal((await fetch(`${CONTROL}/api/teams`, { headers: { cookie: 'tomato_session=eyJyb2xlIjoiYWRtaW4ifQ.forged' } })).status, 401)
+  assert.deepEqual(await (await fetch(`${CONTROL}/api/auth/quick`)).json(), { on: false })
+  assert.equal((await fetch(`${CONTROL}/api/auth/quick`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"role":"admin"}' })).status, 404)
   assert.equal((await viewer('GET', '/api/overview')).status, 200)
   assert.equal((await viewer('POST', '/api/teams', { name: 'sneaky' })).status, 403)
 })

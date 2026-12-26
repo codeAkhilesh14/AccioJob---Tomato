@@ -81,6 +81,8 @@ Put `GROQ_API_KEY` and `GEMINI_API_KEY` in `.env` for real answers. With neither
 | Admin | `admin@tomato.local` | `ADMIN_PASSWORD` in your `.env` | everything |
 | Viewer | `viewer@tomato.local` | `VIEWER_PASSWORD` in your `.env` | see everything, use the refund agent |
 
+On your own machine, `QUICK_LOGIN=true` in `.env` adds one-click sign-in for both roles. It is ignored in production.
+
 ## Using the API
 
 Create a team and a key in the admin UI, then point any OpenAI SDK at the gateway:
@@ -176,7 +178,7 @@ The overview and trace screenshots show made-up sample data. The refund chat is 
 |---|---|
 | `GROQ_API_KEY`, `GEMINI_API_KEY` | provider keys; both are needed for real fallback |
 | `POSTGRES_PASSWORD`, `SESSION_SECRET`, `INTERNAL_KEY`, `AGENT_API_KEY`, `MCP_TOKEN` | secrets, generated for you |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `VIEWER_EMAIL`, `VIEWER_PASSWORD` | logins, created on first start |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `VIEWER_EMAIL`, `VIEWER_PASSWORD` | logins. A changed password applies on the next start |
 | `EVAL_HOOKS`, `EVAL_TEAM_BUDGET_INR` | test hooks, and the budget cap for the teams they create |
 | `USD_INR` | conversion rate for all rupee amounts |
 | `SITE_ADDRESS`, `HTTP_BIND`, `HTTPS_BIND` | domain and ports |
