@@ -26,15 +26,17 @@ export const hashKey = (key: string) => createHash('sha256').update(key).digest(
  */
 const TTL = 30_000
 const cache = new Map<string, { value: unknown; at: number }>()
-onConfigChange(() => { for (const e of cache.values()) e.at = 0 }).catch((err) => log.warn({ err }, 'config subscription failed'))
+let edits = 0
+onConfigChange(() => { edits++; for (const e of cache.values()) e.at = 0 }).catch((err) => log.warn({ err }, 'config subscription failed'))
 
 async function cached<T>(key: string, load: () => Promise<T | undefined>): Promise<T | undefined> {
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < TTL) return hit.value as T
+  const before = edits
   try {
     const value = await load()
     if (value === undefined) cache.delete(key) // unknown keys are never remembered, so new ones work at once
-    else cache.set(key, { value, at: Date.now() })
+    else cache.set(key, { value, at: before === edits ? Date.now() : 0 }) // an edit during the read makes it stale
     return value
   } catch (err) {
     if (!hit) throw err

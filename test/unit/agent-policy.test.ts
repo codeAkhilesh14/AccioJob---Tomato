@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
-import { decide } from '../../src/agent/tools.ts'
+import { customerGave, decide } from '../../src/agent/tools.ts'
 import { sql } from '../../src/shared/db.ts'
 
 after(() => sql.end())
@@ -21,4 +21,11 @@ const cases: [string, object, Parameters<typeof decide>[1], string[] | undefined
 for (const [name, patch, reason, missing, decision, amount] of cases) test(name, () => {
   const d = decide({ ...order, ...patch }, reason, missing)
   assert.deepEqual([d.decision, d.amount_inr], [decision, amount])
+})
+
+test('an order ID counts only when the customer wrote it', () => {
+  assert.equal(customerGave('TMT-1001', ['mera khana late aaya']), false)
+  assert.equal(customerGave('TMT-1001', ['order 11001 was late']), false)
+  assert.equal(customerGave('', ['order TMT-1001']), false)
+  assert.equal(customerGave('TMT-1001', ['hi', 'it is tmt 1001, very late']), true)
 })

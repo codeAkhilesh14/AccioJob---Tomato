@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { z } from 'zod'
-import { costInr, findModel, priceOf, type Model, type Usage } from '../shared/catalog.ts'
+import { costInr, findModel, type Model, type Usage } from '../shared/catalog.ts'
 import { config } from '../shared/config.ts'
 import { log } from '../shared/log.ts'
 import { redactDeep, redactJsonString, type PiiCounts } from '../shared/pii.ts'
@@ -130,7 +130,7 @@ async function handle(req: FastifyRequest, ctx: Ctx, caller: Caller) {
 
   // --- Limits ---
   const estTokens = estimateTokens(messages) + Math.min(body.max_tokens ?? body.max_completion_tokens ?? DEFAULT_OUTPUT_ESTIMATE, 4096)
-  const estInr = (estTokens * priceOf(candidates[0]).out * config.usdInr) / 1e6
+  const estInr = (estTokens * candidates[0].price.out * config.usdInr) / 1e6
   ctx.reservation = await admit(caller, trace.id, { inr: estInr, tokens: estTokens })
 
   const attempts = trace.attempts as Attempt[]

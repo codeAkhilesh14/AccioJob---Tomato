@@ -27,7 +27,7 @@ function buildServer() {
   tool('team_usage', 'Latency, errors, spend and cache use for each team.', { hours }, (a) => q.byTeam(a.hours))
   tool('recent_problems', 'Latest failed or rejected requests with their error codes.', { limit: z.number().int().min(1).max(50).default(10) }, (a) => q.listTraces({ only: 'errors', limit: a.limit }))
   tool('experiment_report', 'A/B routing metrics and shadow traffic comparison.', { hours }, async (a) => ({ ab: await q.abReport(a.hours), shadow: await q.shadowReport(a.hours) }))
-  tool('circuit_breakers', 'Providers whose circuit breaker changed state in the last hour.', {}, () => redis.hgetall('breakers'))
+  tool('circuit_breakers', 'Models whose circuit breaker changed state in the last hour.', {}, () => redis.hgetall('breakers'))
   return server
 }
 

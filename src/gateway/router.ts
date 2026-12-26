@@ -1,4 +1,4 @@
-import { findModel, models, priceOf, type Model } from '../shared/catalog.ts'
+import { findModel, models, type Model } from '../shared/catalog.ts'
 import { UpstreamError } from '../shared/providers.ts'
 import { log } from '../shared/log.ts'
 import { redis, sleep } from '../shared/redis.ts'
@@ -32,7 +32,7 @@ const observeLatency = (m: Model, stream: boolean, ms: number) => {
   latency.set(latencyKey(m, stream), { ms: latencyOf(m, stream) * 0.7 + ms * 0.3, at: Date.now() })
 }
 
-const blendedPrice = (m: Model) => (priceOf(m).in * 3 + priceOf(m).out) / 4
+const blendedPrice = (m: Model) => (m.price.in * 3 + m.price.out) / 4
 
 /** Orders every usable model for this request. The first is the choice, the rest are fallbacks. */
 export function plan(requested: string, policy: Policy, needs: Needs): { route: string; strategy: Strategy; candidates: Model[] } {
@@ -93,9 +93,10 @@ export async function withFallback<T>(candidates: Model[], run: (m: Model) => Pr
     const [m] = queue.splice(Math.max(other, 0), 1)
 
     if ((rateLimitedUntil.get(m.id) ?? 0) > Date.now()) { note(m, 0, 'resting_after_429'); continue }
+    // One circuit per model: an overloaded model must not take its healthy siblings down with it.
     // Injected failures use the team's own circuit. A chaos test exercises the breaker for real
     // without ever cutting other teams off from a healthy provider.
-    const circuit = o.chaos.has(m.provider) ? `chaos:${o.teamId}:${m.provider}` : m.provider
+    const circuit = o.chaos.has(m.provider) ? `chaos:${o.teamId}:${m.provider}` : m.id
     if (!breaker.allow(circuit)) {
       note(m, 0, 'circuit_open')
       failedProviders.add(m.provider)

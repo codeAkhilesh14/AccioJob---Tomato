@@ -30,7 +30,7 @@ export const config = {
   /** Test-only provider pair. Refused in production so a fake can never answer real traffic. */
   mockProviderUrl: env.NODE_ENV === 'production' ? undefined : env.MOCK_PROVIDER_URL,
   timeouts: {
-    firstByteMs: num('FIRST_BYTE_TIMEOUT_MS', 20_000),
+    firstByteMs: num('FIRST_BYTE_TIMEOUT_MS', 10_000),
     idleMs: num('STREAM_IDLE_TIMEOUT_MS', 20_000),
     totalMs: num('TOTAL_TIMEOUT_MS', 90_000),
     cacheLookupMs: num('CACHE_LOOKUP_TIMEOUT_MS', 250),

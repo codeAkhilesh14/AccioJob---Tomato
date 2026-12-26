@@ -37,8 +37,19 @@ export interface Chunk {
 
 const REASONING_HEADROOM = 1024
 
-function upstreamBody(m: Model, body: Record<string, unknown>) {
+/**
+ * Gemini rejects tool calls without its own signature, which a call made by another provider never
+ * has. Google's documented placeholder keeps a conversation alive when it falls back to Gemini.
+ */
+const signToolCalls = (messages: Message[]) => messages.map((msg) => {
+  const [first, ...rest] = msg.tool_calls ?? []
+  if (!first || (first as { extra_content?: unknown }).extra_content) return msg
+  return { ...msg, tool_calls: [{ ...first, extra_content: { google: { thought_signature: 'skip_thought_signature_validator' } } }, ...rest] }
+})
+
+export function upstreamBody(m: Model, body: Record<string, unknown>) {
   const out: Record<string, unknown> = { ...m.defaults, ...body, model: m.name }
+  if (m.provider === 'gemini') out.messages = signToolCalls(body.messages as Message[])
   // max_tokens means visible tokens. Without headroom a thinking model spends the whole
   // allowance on thoughts and returns an empty answer. max_completion_tokens stays strict.
   if (m.reasoning && typeof out.max_tokens === 'number') out.max_tokens += REASONING_HEADROOM

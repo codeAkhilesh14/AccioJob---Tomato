@@ -1,13 +1,14 @@
-import { Redis } from 'ioredis'
+import { Redis, type RedisOptions } from 'ioredis'
 import { hostname } from 'node:os'
 import { config } from './config.ts'
 import { log } from './log.ts'
 
-const connect = () => {
+const connect = (options: RedisOptions = {}) => {
   const client = new Redis(config.redisUrl, {
     maxRetriesPerRequest: 1,
     commandTimeout: 1000,
     retryStrategy: (n) => Math.min(n * 200, 2000),
+    ...options,
   })
   client.on('error', (err) => log.warn({ err: err.message }, 'redis error'))
   return client
@@ -19,8 +20,11 @@ export const redis = connect()
 const CONFIG_CHANNEL = 'config-changed'
 export const announceConfigChange = () => redis.publish(CONFIG_CHANNEL, '1')
 export const onConfigChange = async (handler: () => void) => {
-  const sub = connect()
+  // No timeout here: a subscribe that gave up during a busy start would leave this gateway serving
+  // old settings, revoked keys included, until they expire.
+  const sub = connect({ commandTimeout: undefined, maxRetriesPerRequest: null })
   sub.on('message', handler)
+  sub.on('ready', handler) // edits may have been missed while disconnected
   await sub.subscribe(CONFIG_CHANNEL)
 }
 

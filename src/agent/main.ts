@@ -10,7 +10,7 @@ import type { Completion, Message } from '../shared/providers.ts'
 import { redactDeep } from '../shared/pii.ts'
 import { redis } from '../shared/redis.ts'
 import { shutdownOnSignal } from '../shared/service.ts'
-import { runTool, toolSpecs, type Decision } from './tools.ts'
+import { customerGave, runTool, toolSpecs, type Decision } from './tools.ts'
 
 const MAX_STEPS = 8
 const SESSION_TTL = 3600
@@ -60,7 +60,8 @@ async function chat(sessionId: string, text: string) {
       let result: unknown
       try {
         args = JSON.parse(call.function.arguments || '{}')
-        result = await runTool(call.function.name!, args)
+        const said = messages.filter((m) => m.role === 'user').map((m) => String(m.content))
+        result = customerGave(args.order_id, said) ? await runTool(call.function.name!, args) : { error: 'The customer has not given this order ID. Ask them for it.' }
       } catch (err) {
         args ??= {} as typeof args
         result = { error: `Tool failed: ${(err as Error).message}` }

@@ -40,11 +40,17 @@ export function decide(o: Order, reason: Reason, missing: string[] = []): Decisi
 const getOrder = async (id: string) =>
   (await sql<Order[]>`select o.*, r.amount_inr as refunded_inr from shop.orders o left join shop.refunds r on r.order_id = o.id where o.id = ${String(id).trim().toUpperCase()}`)[0]
 
+/** Models sometimes fill in an order ID the customer never gave. The number must be in the customer's own words. */
+export const customerGave = (orderId: unknown, customerTexts: string[]) => {
+  const digits = String(orderId).match(/\d+/)?.[0]
+  return !!digits && customerTexts.some((t) => new RegExp(`(?<!\\d)${digits}(?!\\d)`).test(t))
+}
+
 type Args = { order_id: string; reason: Reason; missing_items?: string[]; summary?: string }
 const tool = (name: string, description: string, properties: Record<string, unknown>, required: string[]) =>
   ({ type: 'function', function: { name, description, parameters: { type: 'object', properties, required } } })
 
-const order_id = { type: 'string', description: 'Order ID such as TMT-1001' }
+const order_id = { type: 'string', description: 'Order ID exactly as the customer wrote it: TMT- and four digits. Never guess one.' }
 const claim = { order_id, reason: { type: 'string', enum: REASONS }, missing_items: { type: 'array', items: { type: 'string' }, description: 'Only for missing_item' } }
 
 export const toolSpecs = [

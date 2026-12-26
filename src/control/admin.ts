@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
-import { enabledProviders, models, priceOf } from '../shared/catalog.ts'
+import { enabledProviders, models } from '../shared/catalog.ts'
 import { audit, json, sql } from '../shared/db.ts'
 import { announceConfigChange, queueDepth, redis } from '../shared/redis.ts'
 import { createKey } from './keys.ts'
@@ -87,9 +87,9 @@ export const adminRoutes: FastifyPluginAsync = async (app) => {
   app.get('/api/providers', async () => {
     const circuits = await redis.hgetall('breakers')
     return {
-      providers: enabledProviders.map((p) => ({ name: p.name, circuit: circuits[p.name] ? JSON.parse(circuits[p.name]) : { state: 'closed' } })),
+      providers: enabledProviders.map((p) => ({ name: p.name })),
       chaos: Object.entries(circuits).filter(([k]) => k.startsWith('chaos:')).map(([k, v]) => ({ provider: k.split(':')[2], team_id: k.split(':')[1], ...JSON.parse(v) })),
-      models: models.map((m) => ({ id: m.id, provider: m.provider, price: priceOf(m), quality: m.quality, context: m.context })),
+      models: models.map((m) => ({ id: m.id, provider: m.provider, price: m.price, quality: m.quality, context: m.context, circuit: circuits[m.id] ? JSON.parse(circuits[m.id]) : { state: 'closed' } })),
       queue: { traces: await queueDepth('traces'), shadow: await queueDepth('shadow') },
     }
   })

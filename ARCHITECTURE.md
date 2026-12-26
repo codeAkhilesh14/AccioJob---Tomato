@@ -57,7 +57,7 @@ A stream can fall back until its first useful chunk, because nothing has been se
 
 ### Circuit breaker
 
-One circuit per provider, in [breaker.ts](src/gateway/breaker.ts).
+One circuit per model, in [breaker.ts](src/gateway/breaker.ts). It was per provider until a real test in which one overloaded Gemini model would have blocked two healthy ones.
 
 - **Closed** is normal. It **opens** after 5 failures in a row, which is a hard outage. It also opens when at least 5 of the last 30 seconds' calls failed and they are at least half of all calls, which is a flaky provider. A few scattered errors on heavy traffic do neither.
 - **Open** skips the provider for 15 seconds, so a dead provider costs no waiting.
@@ -93,7 +93,7 @@ A consumer moves a batch to its own list in one step and deletes it after the in
 
 ### Refund agent
 
-The model picks tools, never amounts. `issue_refund` runs the policy again in code, refunds above ₹1000 go to a human, and a unique constraint stops double payment. A prompt injection can at most ask for a refund the policy already allows. If the model announces a refund it never issued, which a real model did in testing, the agent drops that reply, reminds the model once, and otherwise tells the customer that no money was sent.
+The model picks tools, never amounts. `issue_refund` runs the policy again in code, refunds above ₹1000 go to a human, and a unique constraint stops double payment. A prompt injection can at most ask for a refund the policy already allows. If the model announces a refund it never issued, which a real model did in testing, the agent drops that reply, reminds the model once, and otherwise tells the customer that no money was sent. Tools also refuse an order ID that the customer did not write, because a real model once used the example ID from its prompt.
 
 ## Data model
 

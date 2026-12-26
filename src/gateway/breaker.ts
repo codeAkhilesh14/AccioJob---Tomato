@@ -1,5 +1,5 @@
 /**
- * Circuit breaker, one circuit per key (a provider name).
+ * Circuit breaker, one circuit per key (a model id).
  *
  * closed     requests flow. Opens after `minFailures` failures in a row (a hard outage), or when
  *            the window holds that many and they are at least half of all calls (a flaky provider).
