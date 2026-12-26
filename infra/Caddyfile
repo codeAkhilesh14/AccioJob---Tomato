@@ -1,0 +1,29 @@
+{
+	servers {
+		# Lets nginx on the same host pass on the visitor's address, used for login limits.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle /v1/* {
+		reverse_proxy gateway:4000 {
+			flush_interval -1
+		}
+	}
+	handle /api/agent/* {
+		reverse_proxy agent:4002
+	}
+	handle {
+		reverse_proxy control:4001
+	}
+}

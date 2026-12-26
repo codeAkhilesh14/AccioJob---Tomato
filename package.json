@@ -1,0 +1,47 @@
+{
+  "name": "tomato-ai-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "init-env": "node scripts/init-env.ts",
+    "dev": "node scripts/dev.ts",
+    "migrate": "node src/shared/migrate.ts",
+    "gateway": "node src/gateway/main.ts",
+    "control": "node src/control/main.ts",
+    "worker": "node src/worker/main.ts",
+    "agent": "node src/agent/main.ts",
+    "mock": "node src/mock/main.ts",
+    "typecheck": "tsc --noEmit && npm run typecheck -w web",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test test/unit/*.test.ts",
+    "test:e2e": "node scripts/e2e.ts",
+    "loadtest": "node scripts/loadtest.ts",
+    "build": "npm run build -w web"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/static": "^11.0.0",
+    "@huggingface/transformers": "^4.3.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ajv": "^8.20.0",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
+    "pino": "^10.4.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-pgvector": "^0.2.0",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

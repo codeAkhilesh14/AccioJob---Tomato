@@ -1,0 +1,34 @@
+name: Deploy
+on:
+  push: { branches: [main] }
+
+concurrency: { group: production, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      SSH_TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+      APP_DIR: ${{ vars.APP_DIR || 'tomato' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Upload release (.env, backups and data on the server are never touched)
+        run: rsync -az --delete --exclude .git --exclude .env --exclude backups --exclude .release --exclude .deploy.lock ./ "$SSH_TARGET:$APP_DIR/"
+      - name: Build, migrate, restart
+        run: ssh "$SSH_TARGET" "cd $APP_DIR && infra/deploy.sh ${{ github.sha }}"
+      - name: Smoke test
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "${{ vars.SITE_URL }}/healthz"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "${{ vars.SITE_URL }}/v1/chat/completions" -H 'content-type: application/json' -d '{}')" = 401
