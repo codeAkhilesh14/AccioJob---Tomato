@@ -27,10 +27,16 @@ const NAV: [group: string, items: [to: string, name: string, icon: IconName][]][
 const root = document.documentElement
 const saved = localStorage.getItem('theme')
 if (saved) root.dataset.theme = saved
-function switchTheme() {
-  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-  localStorage.setItem('theme', root.dataset.theme = dark ? 'light' : 'dark')
+
+function Theme() {
+  const [now, setNow] = useState(saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+  const pick = (t: string) => { localStorage.setItem('theme', root.dataset.theme = t); setNow(t) }
+  return <div className="theme" role="group" aria-label="Theme">{([['light', 'Light'], ['dark', 'Dark']] as const).map(([t, name]) =>
+    <button key={t} aria-pressed={now === t} onClick={() => pick(t)}><Icon name={t} />{name}</button>)}</div>
 }
+
+/** The session SKIP_LOGIN gives. There is nothing to sign out of. */
+const LOCAL = 'local@tomato.local'
 
 function App() {
   const me = useGet<Me>('/api/me')
@@ -48,7 +54,14 @@ function App() {
           <nav aria-label="Main">{NAV.map(([group, items]) => <div key={group}><p>{group}</p>
             {items.map(([to, name, icon]) => <Link key={to} href={to} onClick={() => setOpen(false)} aria-current={(to === '/' ? path === '/' : path.startsWith(to)) ? 'page' : undefined}><Icon name={icon} />{name}</Link>)}
           </div>)}</nav>
-          <footer>{me.data.email}{me.data.role === 'viewer' && ' (read-only)'}<div className="row between"><button onClick={switchTheme}>Light or dark</button><button onClick={signOut}>Sign out</button></div></footer>
+          <footer>
+            <Theme />
+            <div className="account"><span className="avatar" aria-hidden="true">{me.data.email[0]!.toUpperCase()}</span>
+              {me.data.email === LOCAL ? <div><strong>Local mode</strong><small>Sign-in is off</small></div>
+                : <><div><strong title={me.data.email}>{me.data.email}</strong><small>{me.data.role === 'viewer' ? 'Read-only' : 'Admin'}</small></div>
+                  <button className="out" aria-label="Sign out" title="Sign out" onClick={signOut}><Icon name="signOut" /></button></>}
+            </div>
+          </footer>
         </div>
         <main><Boundary key={path}>
           <Switch>

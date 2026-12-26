@@ -19,6 +19,9 @@ const PATHS = {
   providers: 'M3 3.5h14v5H3zM3 11.5h14v5H3zM6 6h.01M6 14h.01M10 6h4M10 14h4',
   prompts: 'M4.5 2.5H12l3.5 3.5v11.5h-11zM12 2.5V6h3.5M7.5 10h5M7.5 13.5h3',
   evals: 'M3 5.5 4.5 7 7 4M3 13.5 4.5 15 7 12M10.5 5.5H17M10.5 13.5H17',
+  light: 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2v1.5M10 16.5V18M2 10h1.5M16.5 10H18M4.3 4.3l1.1 1.1M14.6 14.6l1.1 1.1M4.3 15.7l1.1-1.1M14.6 5.4l1.1-1.1',
+  dark: 'M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z',
+  signOut: 'M8 3H3.5v14H8M12.5 6.5 16 10l-3.5 3.5M16 10H7.5',
   agent: 'M3 3.5h14v10H9.5L5.5 17v-3.5H3zM7 7.5h6M7 10h3.5',
 }
 export type IconName = keyof typeof PATHS
