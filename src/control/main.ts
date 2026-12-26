@@ -34,7 +34,8 @@ app.setErrorHandler((err: Error & { statusCode?: number; code?: string }, _req, 
 /** Counts attempts per address in fixed windows. */
 async function limit(req: FastifyRequest, name: string, max: number, seconds: number) {
   const key = `limit:${name}:${req.ip}`
-  const [[, count]] = (await redis.multi().incr(key).expire(key, seconds).exec()) as [[null, number]]
+  // The window starts at the first attempt. Later attempts must not extend it.
+  const [, [, count]] = (await redis.multi().set(key, 0, 'EX', seconds, 'NX').incr(key).exec()) as [unknown, [null, number]]
   if (count > max) throw Object.assign(new Error('Too many attempts. Please wait a minute.'), { statusCode: 429 })
 }
 
