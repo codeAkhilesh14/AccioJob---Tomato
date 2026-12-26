@@ -74,6 +74,6 @@ if (existsSync(web)) {
     req.method === 'GET' && !req.url.startsWith('/api') ? reply.header('cache-control', 'no-cache').sendFile('index.html') : reply.code(404).send({ error: 'Not found.' }))
 }
 
-await app.listen({ port: config.ports.control, host: '0.0.0.0' })
+await app.listen({ port: config.ports.control, host: config.skipLogin ? '127.0.0.1' : '0.0.0.0' })
 log.info({ port: config.ports.control }, 'control plane ready')
 shutdownOnSignal(() => app.close())
