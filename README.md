@@ -73,20 +73,27 @@ claude mcp add --transport http tomato $SITE/mcp --header "Authorization: Bearer
 
 | | Feature | Status |
 |---|---|---|
-| M1 | Chat completions, SSE, tool calls, team keys | done on mocks, no real provider yet |
+| M1 | Chat completions, SSE, tool calls, team keys | done; real traffic checked on Groq, not yet on Gemini |
 | M2 | Policies, fallback, retries with backoff, circuit breaker, chaos header | done |
 | M3 | ₹ and token budgets, requests per minute, usage accounting | done |
 | M4 | Semantic cache with wrong-answer checks | done |
-| M5 | PII redaction, blocked topics, schema validation and repair | done; topics asked about indirectly need a real model to judge |
-| M6 | Prompt versions, datasets, comparison runs, promotion | done; no scores from real models yet |
+| M5 | PII redaction, blocked topics, schema validation and repair | done |
+| M6 | Prompt versions, datasets, comparison runs, promotion | done |
 | M7 | Traces and dashboard | done |
-| M8 | Refund agent | done with a scripted model, not yet with a real one |
+| M8 | Refund agent | done |
 | G1 | Admin UI | done |
 | G2 | Load test | runs; the 50 ms target is not met reliably on a laptop, server not measured |
 | G3 | Shadow traffic and report | done |
 | Bonus | MCP server, A/B routing with online metrics, Hindi PII | done |
 
-"Done" means covered by the automated tests against the mock providers. **Not yet verified:** real Groq and Gemini traffic, the Docker image, and the live deployment.
+"Done" means covered by the automated tests against the mock providers. On 26 Dec 2026 these were also checked by hand on real Groq models:
+
+- Plain, streamed, tool-call and JSON-schema requests on all three Groq models.
+- Blocked topics: 13 of 13 English, Hindi and Hinglish messages judged correctly.
+- The refund agent: one refund issued, a second one refused, a demand to break policy refused.
+- `classify-ticket` on 14 tickets: v1 scored 0.00 and 0.07, v2 scored 1.00 on both `gpt-oss-20b` and `gpt-oss-120b`.
+
+**Not yet verified:** Gemini, fallback between two real providers, the Docker image, and the live deployment. Groq's free tier allows 10 requests per minute per model, so heavier use returns 429 unless a second provider or a paid tier is configured.
 
 ## Tests
 

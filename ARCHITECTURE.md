@@ -93,7 +93,7 @@ A consumer moves a batch to its own list in one step and deletes it after the in
 
 ### Refund agent
 
-The model picks tools, never amounts. `issue_refund` runs the policy again in code, refunds above ₹1000 go to a human, and a unique constraint stops double payment. A prompt injection can at most ask for a refund the policy already allows.
+The model picks tools, never amounts. `issue_refund` runs the policy again in code, refunds above ₹1000 go to a human, and a unique constraint stops double payment. A prompt injection can at most ask for a refund the policy already allows. If the model announces a refund it never issued, which a real model did in testing, the agent drops that reply, reminds the model once, and otherwise tells the customer that no money was sent.
 
 ## Data model
 

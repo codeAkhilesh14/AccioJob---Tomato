@@ -10,12 +10,16 @@ import type { Completion, Message } from '../shared/providers.ts'
 import { redactDeep } from '../shared/pii.ts'
 import { redis } from '../shared/redis.ts'
 import { shutdownOnSignal } from '../shared/service.ts'
-import { runTool, toolSpecs } from './tools.ts'
+import { runTool, toolSpecs, type Decision } from './tools.ts'
 
 const MAX_STEPS = 8
 const SESSION_TTL = 3600
 
-interface Step { tool: string; args: unknown; result: unknown }
+interface Step { tool: string; args: { order_id?: string }; result: unknown }
+
+/** An order whose refund was approved in this turn but never issued. */
+const unpaidOrder = (steps: Step[]) => steps.find((s) => s.tool === 'check_refund' && (s.result as Partial<Decision>).decision === 'approve'
+  && !steps.some((i) => i.tool === 'issue_refund' && i.args.order_id === s.args.order_id))?.args.order_id
 
 /** The agent's only way to an LLM is the platform's public API, with an ordinary team key. */
 async function callGateway(sessionId: string, messages: Message[]) {
@@ -35,10 +39,22 @@ async function chat(sessionId: string, text: string) {
   messages.push({ role: 'user', content: redactDeep(text) })
   const steps: Step[] = []
   let reply = ''
+  let reminded = false
   for (let i = 0; i < MAX_STEPS; i++) {
     const answer = await callGateway(sessionId, messages)
+    if (!answer.tool_calls?.length) {
+      // Models sometimes announce a refund they never issued. Such a reply must not reach the customer.
+      const unpaid = unpaidOrder(steps)
+      if (unpaid && !reminded) {
+        reminded = true
+        messages.push({ role: 'system', content: `You have not called issue_refund for ${unpaid}, so no money has moved. Call it now.` })
+        continue
+      }
+      reply = unpaid ? `Your refund for ${unpaid} is approved, but I could not complete it. No money has been sent yet. Please try again.` : String(answer.content ?? '')
+      messages.push(unpaid ? { role: 'assistant', content: reply } : answer)
+      break
+    }
     messages.push(answer)
-    if (!answer.tool_calls?.length) { reply = String(answer.content ?? ''); break }
     for (const call of answer.tool_calls) {
       let args: Parameters<typeof runTool>[1]
       let result: unknown

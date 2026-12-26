@@ -10,7 +10,7 @@ interface Item { variables: Record<string, string>; expected: unknown }
 type Scorer = 'exact' | 'contains' | 'json' | 'judge'
 
 const PARALLEL = 3
-const RATE_LIMIT_RETRIES = 4
+const RATE_LIMIT_RETRIES = 12
 
 /** Takes one queued run. SKIP LOCKED lets several workers share the queue safely. */
 export async function runNextEval(signal: AbortSignal): Promise<boolean> {

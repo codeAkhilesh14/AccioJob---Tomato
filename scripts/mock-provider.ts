@@ -21,6 +21,9 @@ function answer(body: any): { content: string | null; tool_calls?: any[] } {
     const called = new Set(body.messages.flatMap((m: any) => m.tool_calls ?? []).map((t: any) => t.function.name))
     const next = ['lookup_order', 'check_refund', 'issue_refund'].find((n) => !called.has(n) && body.tools.some((t: any) => t.function.name === n))
     const order_id = JSON.stringify(body.messages).match(/TMT-\d+/)?.[0]
+    // Models that claim a refund without issuing it: one listens to the reminder, one never does.
+    const all = JSON.stringify(body.messages)
+    if (next === 'issue_refund' && (all.includes('STUBBORN') || (all.includes('FORGETFUL') && !all.includes('You have not called issue_refund')))) return { content: 'Your refund has been processed.' }
     if (next && order_id) return { content: null, tool_calls: [{ id: `call_${next}`, type: 'function', function: { name: next, arguments: JSON.stringify({ order_id, ...(next !== 'lookup_order' && { reason: 'late_delivery' }) }) } }] }
     if (body.tools[0].function.name === 'get_weather' && last.role === 'user') return { content: null, tool_calls: [{ id: 'call_w', type: 'function', function: { name: 'get_weather', arguments: '{"city":"Delhi"}' } }] }
     return { content: `Done. ${last.role === 'tool' ? last.content : ''}` }

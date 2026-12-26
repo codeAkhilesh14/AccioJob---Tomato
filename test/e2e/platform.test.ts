@@ -68,6 +68,15 @@ test('refund agent: full tool loop through the gateway, traces grouped, no doubl
   await viewer('POST', '/api/agent/reset', undefined, AGENT)
 })
 
+test('refund agent never announces a refund it did not issue', async () => {
+  const ask = async (message: string) => (await viewer('POST', '/api/agent/chat', { message }, AGENT)).data
+  const stubborn = await ask('STUBBORN Order TMT-1001 came very late')
+  assert.match(stubborn.reply, /No money has been sent/)
+  const forgetful = await ask('FORGETFUL Order TMT-1001 came very late')
+  assert.equal(forgetful.steps.at(-1).result.refunded, true)
+  await viewer('POST', '/api/agent/reset', undefined, AGENT)
+})
+
 test('A/B split, feedback and shadow traffic produce reports', async () => {
   const { data: team } = await admin('POST', '/api/teams', { name: `ab-${Date.now()}`, rpm: 500, policy: { strategy: 'cheapest', ab: { model: 'mock-b/smart', percent: 50 }, shadow: { model: 'mock-b/smart', percent: 100 } } })
   const { data: key } = await admin('POST', `/api/teams/${team.id}/keys`, { name: 'k' })
