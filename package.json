@@ -17,7 +17,7 @@
     "control": "node src/control/main.ts",
     "worker": "node src/worker/main.ts",
     "agent": "node src/agent/main.ts",
-    "mock": "node src/mock/main.ts",
+    "mock": "node scripts/mock-provider.ts",
     "typecheck": "tsc --noEmit && npm run typecheck -w web",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test test/unit/*.test.ts",

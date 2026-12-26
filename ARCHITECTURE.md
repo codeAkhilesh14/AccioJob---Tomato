@@ -60,7 +60,7 @@ A stream can fall back until its first useful chunk, because nothing has been se
 One circuit per model, in [breaker.ts](src/gateway/breaker.ts). It was per provider until a real test in which one overloaded Gemini model would have blocked two healthy ones.
 
 - **Closed** is normal. It **opens** after 5 failures in a row, which is a hard outage. It also opens when at least 5 of the last 30 seconds' calls failed and they are at least half of all calls, which is a flaky provider. A few scattered errors on heavy traffic do neither.
-- **Open** skips the provider for 15 seconds, so a dead provider costs no waiting.
+- **Open** skips the model for 15 seconds, so a dead one costs no waiting.
 - **Half-open** lets one probe through. Success closes the circuit, failure opens it again. A probe that never reports back stops blocking after 30 seconds.
 
 429s do not count, since a rate limit is not an outage. Failures injected by the chaos header use a circuit of their own per team. The breaker is really exercised, but one team's test cannot cut off everyone else.

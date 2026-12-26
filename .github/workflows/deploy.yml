@@ -11,6 +11,8 @@ jobs:
 
   deploy:
     needs: checks
+    # Skipped until the repository variable SITE_URL names a server to deploy to.
+    if: vars.SITE_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
