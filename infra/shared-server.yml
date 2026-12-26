@@ -1,0 +1,22 @@
+# For a server that also runs other projects. Turn it on in .env:
+#   COMPOSE_FILE=docker-compose.yml:infra/shared-server.yml
+# Memory is capped, other projects win when the CPU is busy, and if the server ever runs
+# out of memory the kernel stops these containers first.
+x-guest: &guest { cpu_shares: 256, oom_score_adj: 500 }
+
+services:
+  gateway: { <<: *guest, mem_limit: 900m }
+  control: { <<: *guest, mem_limit: 256m }
+  worker: { <<: *guest, mem_limit: 256m }
+  agent: { <<: *guest, mem_limit: 192m }
+  migrate: { <<: *guest, mem_limit: 256m }
+  postgres: { <<: *guest, mem_limit: 512m }
+  redis: { <<: *guest, mem_limit: 320m }
+  # The only container the server's own web server may reach, as http://tomato-caddy
+  caddy:
+    <<: *guest
+    mem_limit: 96m
+    networks: { default: {}, edge: { aliases: [tomato-caddy] } }
+
+networks:
+  edge: { name: tomato-edge }
