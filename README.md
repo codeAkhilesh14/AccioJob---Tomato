@@ -1,6 +1,6 @@
 # Tomato AI Platform
 
-[![Checks and deploy](https://github.com/codeAkhilesh14/AccioJob---Tomato/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/codeAkhilesh14/AccioJob---Tomato/actions/workflows/deploy.yml)
+[![CI/CD](https://github.com/codeAkhilesh14/AccioJob---Tomato/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/codeAkhilesh14/AccioJob---Tomato/actions/workflows/deploy.yml)
 ![Node 24+](https://img.shields.io/badge/node-%E2%89%A5%2024-339933)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6)
 ![PostgreSQL + pgvector](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169e1)
