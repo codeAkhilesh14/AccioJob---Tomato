@@ -8,6 +8,8 @@
 
 One OpenAI-compatible gateway for every product team at Tomato, a food delivery company. It picks the right model for each request, switches provider when one fails, keeps teams inside their rupee budgets, removes personal data before it leaves, and records a trace of every call.
 
+**Live:** [tomato.thornique.in](https://tomato.thornique.in), OpenAI base URL `https://tomato.thornique.in/v1`
+
 ![Overview page: a map of requests from teams through the gateway to models and cache, with latency, spend and cache hit rate](docs/screenshots/overview.png)
 
 **Contents:** [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Using the API](#using-the-api) · [Admin UI](#admin-ui) · [Configuration](#configuration) · [Testing](#testing) · [Performance](#performance) · [Deployment](#deployment) · [Security](#security) · [Status and limits](#status-and-limits)
@@ -222,7 +224,7 @@ npm run init-env     # or copy .env.example and fill it in
 docker compose up -d --build --wait
 ```
 
-For HTTPS set `SITE_ADDRESS` to your domain, `HTTP_BIND=80` and `HTTPS_BIND=443`; Caddy gets the certificate. If nginx already owns those ports, start from [nginx-site.conf.example](infra/nginx-site.conf.example).
+For HTTPS set `SITE_ADDRESS` to your domain, `HTTP_BIND=80` and `HTTPS_BIND=443`; Caddy gets the certificate. If nginx already owns those ports, start from [nginx-site.conf.example](infra/nginx-site.conf.example). If that nginx runs in Docker next to other projects, as on our server, use [shared-server.yml](infra/shared-server.yml), [nginx-shared-http.conf](infra/nginx-shared-http.conf) and [nginx-shared-https.conf](infra/nginx-shared-https.conf).
 
 **Continuous deployment.** A push to `main` runs all checks, copies the release to the server and calls [deploy.sh](infra/deploy.sh). The script backs up the database, migrates, waits for health checks, and returns to the previous image if they fail. Set these in the GitHub repository; without `SITE_URL` the deploy step is skipped.
 
@@ -265,7 +267,7 @@ For HTTPS set `SITE_ADDRESS` to your domain, `HTTP_BIND=80` and `HTTPS_BIND=443`
 - The refund agent: one refund issued, a second refused, nothing refunded without an order ID.
 - The `classify-ticket` prompt on 14 tickets: version 1 scored 0% and 7%, version 2 scored 100% on both `gpt-oss-20b` and `gpt-oss-120b`.
 
-**Not verified yet:** the live deployment.
+The live site was checked the same day over HTTPS: both logins, chat, streaming, fallback with each provider failed in turn, phone redaction in the stored trace, and a refund. Load on that server has not been measured.
 
 **Known limits**
 

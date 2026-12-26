@@ -1,5 +1,6 @@
 # For a server that also runs other projects. Turn it on in .env:
 #   COMPOSE_FILE=docker-compose.yml:infra/shared-server.yml
+#   EDGE_NETWORK=<docker network of the web server that owns ports 80 and 443>
 # Memory is capped, other projects win when the CPU is busy, and if the server ever runs
 # out of memory the kernel stops these containers first.
 x-guest: &guest { cpu_shares: 256, oom_score_adj: 500 }
@@ -19,4 +20,5 @@ services:
     networks: { default: {}, edge: { aliases: [tomato-caddy] } }
 
 networks:
-  edge: { name: tomato-edge }
+  # The network that web server is on, so that nothing about it has to change
+  edge: { name: "${EDGE_NETWORK:?set EDGE_NETWORK in .env}", external: true }
