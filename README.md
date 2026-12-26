@@ -8,7 +8,7 @@
 
 One OpenAI-compatible gateway for every product team at Tomato, a food delivery company. It picks the right model for each request, switches provider when one fails, keeps teams inside their rupee budgets, removes personal data before it leaves, and records a trace of every call.
 
-![Overview page: requests, error rate, latency, spend by team](docs/screenshots/overview.png)
+![Overview page: a map of requests from teams through the gateway to models and cache, with latency, spend and cache hit rate](docs/screenshots/overview.png)
 
 **Contents:** [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Using the API](#using-the-api) · [Admin UI](#admin-ui) · [Configuration](#configuration) · [Testing](#testing) · [Performance](#performance) · [Deployment](#deployment) · [Security](#security) · [Status and limits](#status-and-limits)
 
@@ -164,9 +164,9 @@ A request whose first provider failed. The trace shows each attempt, and the pho
 
 The refund agent. The model chooses the tools; code decides the amount and whether money moves:
 
-![Refund agent chat with three tool calls and a ₹95 refund](docs/screenshots/refund-agent.png)
+![Refund agent chat with three tool calls and a ₹149 refund](docs/screenshots/refund-agent.png)
 
-Screenshots show local sample traffic on the mock providers.
+The overview and trace screenshots show made-up sample data. The refund chat is a real run on a local setup.
 
 ## Configuration
 

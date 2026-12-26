@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { count, percent, rupees, useCanEdit, useGet, useSend, when } from '../api.ts'
-import { Loaded, Page, Panel, Problem, Table, Tag } from '../ui.tsx'
+import { Loaded, Meter, Page, Panel, Problem, Section, Table, Tag } from '../ui.tsx'
 
 export function Teams() {
   const [, go] = useLocation()
@@ -10,17 +10,18 @@ export function Teams() {
   const canEdit = useCanEdit()
   const create = useSend((t) => go(`/teams/${t.id}`))
   return (
-    <Page title="Teams" actions={canEdit && <form className="row" onSubmit={(e) => { e.preventDefault(); create.mutate(['POST', '/api/teams', { name }]) }}>
-      <input aria-label="New team name" placeholder="New team name" required minLength={2} style={{ width: 180 }} value={name} onChange={(e) => setName(e.target.value)} /><button className="primary">Create team</button>
+    <Page title="Teams" about="Each team has its own keys, budget, routing policy and cache." actions={canEdit && <form className="inline" onSubmit={(e) => { e.preventDefault(); create.mutate(['POST', '/api/teams', { name }]) }}>
+      <input aria-label="New team name" placeholder="New team name" required minLength={2} style={{ width: 200 }} value={name} onChange={(e) => setName(e.target.value)} /><button className="primary">Create team</button>
     </form>}>
       <Problem error={create.error} />
       <Panel title="This month" aside={<label className="check"><input type="checkbox" checked={showEval} onChange={(e) => setShowEval(e.target.checked)} />Show automated test teams</label>}>
         <Loaded query={useGet<any[]>('/api/teams', 10_000)}>{(teams) => (
           <Table rows={teams.filter((t) => showEval || !t.is_eval)} rowKey={(t) => t.id} onRow={(t) => go(`/teams/${t.id}`)} empty="No teams yet." columns={[
-            { head: 'Team', cell: (t) => t.name },
+            { head: 'Team', cell: (t) => <span className="name">{t.name}</span> },
             { head: 'Policy', cell: (t) => t.policy.strategy },
-            { head: 'Spent', num: true, cell: (t) => rupees(t.spent_inr) },
-            { head: 'Budget', num: true, cell: (t) => (t.budget_inr === null ? 'none' : <>{rupees(t.budget_inr)} {t.spent_inr >= t.budget_inr ? <Tag tone="bad">used up</Tag> : t.spent_inr >= t.budget_inr * 0.8 && <Tag tone="warn">{percent(t.spent_inr, t.budget_inr)}</Tag>}</>) },
+            { head: 'Budget used', cell: (t) => (t.budget_inr === null ? <>{rupees(t.spent_inr)} <span className="muted">no limit</span></> : <>
+              {rupees(t.spent_inr)} <span className="muted">of {rupees(t.budget_inr)}</span> {t.spent_inr >= t.budget_inr ? <Tag tone="bad">used up</Tag> : t.spent_inr >= t.budget_inr * 0.8 && <Tag tone="warn">{percent(t.spent_inr, t.budget_inr)}</Tag>}
+              <Meter value={t.spent_inr} max={t.budget_inr} tone={t.spent_inr >= t.budget_inr ? 'bad' : t.spent_inr >= t.budget_inr * 0.8 ? 'warn' : ''} /></>) },
             { head: 'Tokens', num: true, cell: (t) => count(t.spent_tokens) },
             { head: 'Requests/min', num: true, cell: (t) => count(t.rpm) },
             { head: 'Keys', num: true, cell: (t) => t.keys },
@@ -34,7 +35,7 @@ export function Teams() {
 export const Team = ({ id }: { id: string }) => {
   const query = useGet(`/api/teams/${id}`)
   return <Loaded query={query}>{(team) => (
-    <Page title={team.name} actions={<Link href={`/traces?team_id=${id}`}>View traces</Link>}>
+    <Page title={team.name} back={['/teams', 'All teams']} actions={<Link className="btn" href={`/traces?team_id=${id}`}>View traces</Link>}>
       <Settings key={id} team={team} />
       <Keys team={team} />
     </Page>
@@ -70,23 +71,29 @@ function Settings({ team }: { team: any }) {
   )
   return (
     <Panel title="Settings" aside="Changes apply to the next request, no deploy needed">
-      <form onSubmit={(e) => { e.preventDefault(); submit() }}><fieldset disabled={!canEdit || save.isPending} className="form" style={{ border: 0, padding: 0, margin: 0 }}>
+      <form onSubmit={(e) => { e.preventDefault(); submit() }}><fieldset disabled={!canEdit || save.isPending}>
+        <Section title="Limits" help="Requests over a limit get a clear 429.">
         <label>Requests per minute<input type="number" min={0} required {...field('rpm')} /><small>Per key, unless a key sets its own</small></label>
         <label>Monthly budget (₹)<input type="number" min={0} step="any" placeholder="No limit" {...field('budget_inr')} /></label>
         <label>Monthly token budget<input type="number" min={0} placeholder="No limit" {...field('budget_tokens')} /></label>
+        </Section><Section title="Routing" help="Which model is tried first. The others are fallbacks.">
         <label>Default routing<select {...field('strategy')}><option value="cheapest">Cheapest</option><option value="fastest">Fastest</option><option value="quality">Best quality</option></select></label>
         <label className="wide">Named routes<input placeholder="live-chat=fastest, summary=quality" {...field('routes')} /><small>Send the route name as the model. Each is cheapest, fastest or quality</small></label>
-        <label className="wide">Blocked topics<input placeholder="politics, medical advice" {...field('topics')} /><small>Separate with commas. Matched by meaning, in any language</small></label>
-        {splitField('ab', 'A/B challenger', 'Share of live traffic answered by this model')}
-        {splitField('shadow', 'Shadow model', 'Share of requests replayed in the background, never shown to users')}
-        <label>Cache similarity<input type="number" min={0.7} max={1} step={0.01} required {...field('threshold')} /><small>Higher is stricter</small></label>
-        <label>Cache lifetime (seconds)<input type="number" min={10} required {...field('ttl')} /></label>
-        <label className="check wide"><input type="checkbox" checked={f.cache} onChange={(e) => setF({ ...f, cache: e.target.checked })} />Semantic cache on</label>
-        <fieldset className="wide row" style={{ border: 0, padding: 0, margin: 0 }}><legend className="small" style={{ fontWeight: 550, marginBottom: 4 }}>Allowed models (none ticked means all)</legend>
+        <fieldset className="wide checks"><legend>Allowed models <span className="hint">none ticked means all</span></legend>
           {models.map((m) => <label key={m} className="check"><input type="checkbox" checked={f.allow.includes(m)} onChange={(e) => setF({ ...f, allow: e.target.checked ? [...f.allow, m] : f.allow.filter((x) => x !== m) })} /><code>{m}</code></label>)}
         </fieldset>
+        </Section><Section title="Guardrails" help="Personal data is always removed, for every team.">
+        <label className="wide">Blocked topics<input placeholder="politics, medical advice" {...field('topics')} /><small>Separate with commas. Matched by meaning, in any language</small></label>
+        </Section><Section title="Experiments" help="Try another model before you switch to it.">
+        {splitField('ab', 'A/B challenger', 'Share of live traffic answered by this model')}
+        {splitField('shadow', 'Shadow model', 'Share of requests replayed in the background, never shown to users')}
+        </Section><Section title="Cache" help="Repeated questions are answered from this team's earlier answers.">
+        <label className="check wide"><input type="checkbox" checked={f.cache} onChange={(e) => setF({ ...f, cache: e.target.checked })} />Answer from the cache when it is safe</label>
+        <label>Similarity needed<input type="number" min={0.7} max={1} step={0.01} required {...field('threshold')} /><small>Higher is stricter</small></label>
+        <label>Lifetime (seconds)<input type="number" min={10} required {...field('ttl')} /></label>
+        </Section>
         <Problem error={save.error} />
-        {canEdit && <div className="row wide"><button className="primary">Save settings</button>{save.isSuccess && <span role="status" className="muted">Saved</span>}</div>}
+        {canEdit && <div className="row" style={{ paddingTop: 20 }}><button className="primary">Save settings</button>{save.isSuccess && <span role="status" className="muted">Saved</span>}</div>}
       </fieldset></form>
     </Panel>
   )
@@ -99,14 +106,14 @@ function Keys({ team }: { team: any }) {
   const create = useSend((k) => { setFresh(k.api_key); setName('') })
   const revoke = useSend()
   return (
-    <Panel title="API keys" aside={canEdit && <form className="row" onSubmit={(e) => { e.preventDefault(); create.mutate(['POST', `/api/teams/${team.id}/keys`, { name }]) }}>
+    <Panel title="API keys" aside={canEdit && <form className="inline" onSubmit={(e) => { e.preventDefault(); create.mutate(['POST', `/api/teams/${team.id}/keys`, { name }]) }}>
       <input aria-label="Key name" placeholder="Key name, e.g. production" required style={{ width: 210 }} value={name} onChange={(e) => setName(e.target.value)} /><button>Create key</button>
     </form>}>
       <div className="stack">
         <Problem error={create.error ?? revoke.error} />
         {fresh && <div className="note good row between" role="status"><span>Copy this key now, it is not shown again: <code>{fresh}</code></span><button onClick={() => navigator.clipboard.writeText(fresh)}>Copy</button></div>}
         <Table rows={team.keys as any[]} rowKey={(k) => k.id} empty="No keys yet. This team cannot call the gateway until it has one." columns={[
-          { head: 'Name', cell: (k) => k.name },
+          { head: 'Name', cell: (k) => <span className="name">{k.name}</span> },
           { head: 'Key', cell: (k) => <code>{k.prefix}…</code> },
           { head: 'Created', cell: (k) => when(k.created_at) },
           { head: 'Status', cell: (k) => (k.revoked_at ? <Tag>revoked</Tag> : <Tag tone="good">active</Tag>) },

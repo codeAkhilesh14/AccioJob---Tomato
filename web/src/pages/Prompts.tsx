@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useCanEdit, useGet, useSend, when } from '../api.ts'
-import { Loaded, Page, Panel, Problem, Table, Tag } from '../ui.tsx'
+import { Loaded, Marked, Page, Panel, Problem, Table, Tag } from '../ui.tsx'
 
 export function Prompts() {
   const [, go] = useLocation()
@@ -10,10 +10,10 @@ export function Prompts() {
   const [f, setF] = useState({ team_id: '', name: '', template: '' })
   const create = useSend((p) => go(`/prompts/${p.id}`))
   return (
-    <Page title="Prompts">
+    <Page title="Prompts" about="Versions never change. Promoting one makes it live without a deploy.">
       <Panel><Loaded query={useGet<any[]>('/api/prompts')}>{(prompts) => (
         <Table rows={prompts} rowKey={(p) => p.id} onRow={(p) => go(`/prompts/${p.id}`)} empty="No prompts yet." columns={[
-          { head: 'Prompt', cell: (p) => <code>{p.name}</code> }, { head: 'Team', cell: (p) => p.team },
+          { head: 'Prompt', cell: (p) => <span className="name">{p.name}</span> }, { head: 'Team', cell: (p) => p.team },
           { head: 'Live', cell: (p) => <Tag tone="good">v{p.live_version}</Tag> }, { head: 'Latest', cell: (p) => `v${p.latest}` },
         ]} />
       )}</Loaded></Panel>
@@ -37,8 +37,8 @@ export function Prompt({ id }: { id: string }) {
   const [note, setNote] = useState('')
   const add = useSend(() => { setDraft(null); setNote('') })
   return <Loaded query={query}>{(p) => (
-    <Page title={<code style={{ fontSize: 20 }}>{p.name}</code>} actions={<Link href="/evals">Compare versions in Evals</Link>}>
-      <p className="muted">Team {p.team}. Call it with <code>{`"prompt": {"id": "${p.name}", "variables": {…}}`}</code>. Requests use the live version unless they name one.</p>
+    <Page title={p.name} back={['/prompts', 'All prompts']} actions={<Link className="btn" href="/evals">Compare versions</Link>}
+      about={<>Team {p.team}. Call it with <code>{`"prompt": {"id": "${p.name}", "variables": {…}}`}</code>. Requests use the live version unless they name one.</>}>
       <Problem error={send.error} />
       {canEdit && (draft === null ? <div><button className="primary" onClick={() => setDraft(p.versions[0].template)}>Write version {p.versions[0].version + 1}</button></div> : (
         <Panel title={`Version ${p.versions[0].version + 1}`}><form className="form" onSubmit={(e) => { e.preventDefault(); add.mutate(['POST', `/api/prompts/${id}/versions`, { template: draft, note }]) }}>
@@ -49,8 +49,8 @@ export function Prompt({ id }: { id: string }) {
       ))}
       {p.versions.map((v: any) => (
         <Panel key={v.version} title={<>Version {v.version} {v.version === p.live_version && <Tag tone="good">live</Tag>}</>} aside={`${v.note ? `${v.note}. ` : ''}${v.created_by}, ${when(v.created_at)}`}>
-          <div className="stack"><pre>{v.template}</pre>
-            {canEdit && v.version !== p.live_version && <div><button disabled={send.isPending} onClick={() => send.mutate(['POST', `/api/prompts/${id}/promote`, { version: v.version }])}>{v.version > p.live_version ? 'Promote' : 'Roll back'} to version {v.version}</button></div>}</div>
+          <div className="stack"><pre><Marked text={v.template} /></pre>
+            {canEdit && v.version !== p.live_version && <div><button disabled={send.isPending} onClick={() => send.mutate(['POST', `/api/prompts/${id}/promote`, { version: v.version }])}>{v.version > p.live_version ? 'Promote' : 'Roll back to'} version {v.version}</button></div>}</div>
         </Panel>
       ))}
       {p.history.length > 0 && <Panel title="Promotion history"><Table rows={p.history as any[]} rowKey={(h) => h.at} empty="" columns={[

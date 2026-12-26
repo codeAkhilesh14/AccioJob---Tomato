@@ -1,8 +1,11 @@
+import '@fontsource-variable/anek-devanagari/wght.css'
+import '@fontsource-variable/anek-latin/wdth.css'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Link, Route, Switch, useLocation } from 'wouter'
 import { call, MeContext, useGet, useSend, type Me } from './api.ts'
+import { Icon, Logo, type IconName } from './brand.tsx'
 import { Boundary, Problem } from './ui.tsx'
 import { Agent } from './pages/Agent.tsx'
 import { EvalRun, Evals } from './pages/Evals.tsx'
@@ -14,23 +17,39 @@ import { Team, Teams } from './pages/Teams.tsx'
 import { Trace, Traces } from './pages/Traces.tsx'
 import './styles.css'
 
-const NAV = [['/', 'Overview'], ['/teams', 'Teams'], ['/providers', 'Providers'], ['/prompts', 'Prompts'], ['/evals', 'Evals'], ['/experiments', 'Experiments'], ['/traces', 'Traces'], ['/agent', 'Refund agent']]
+const NAV: [group: string, items: [to: string, name: string, icon: IconName][]][] = [
+  ['Watch', [['/', 'Overview', 'overview'], ['/traces', 'Traces', 'traces'], ['/experiments', 'Experiments', 'experiments']]],
+  ['Control', [['/teams', 'Teams', 'teams'], ['/providers', 'Providers', 'providers']]],
+  ['Improve', [['/prompts', 'Prompts', 'prompts'], ['/evals', 'Evals', 'evals']]],
+  ['Try', [['/agent', 'Refund agent', 'agent']]],
+]
+
+const root = document.documentElement
+const saved = localStorage.getItem('theme')
+if (saved) root.dataset.theme = saved
+function switchTheme() {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  localStorage.setItem('theme', root.dataset.theme = dark ? 'light' : 'dark')
+}
 
 function App() {
   const me = useGet<Me>('/api/me')
   const client = useQueryClient()
   const [path] = useLocation()
+  const [open, setOpen] = useState(false)
   if (me.isPending) return null
   if (!me.data) return <Login />
   const signOut = async () => { await call('POST', '/api/auth/logout'); client.clear(); location.assign('/') }
   return (
     <MeContext value={me.data}>
       <div className="shell">
-        <nav className="side" aria-label="Main">
-          <div className="brand">Tomato AI</div>
-          {NAV.map(([to, name]) => <Link key={to} href={to} aria-current={(to === '/' ? path === '/' : path.startsWith(to)) ? 'page' : undefined}>{name}</Link>)}
-          <footer>{me.data.email}{me.data.role === 'viewer' && ' (read-only)'}<br /><button className="plain" onClick={signOut}>Sign out</button></footer>
-        </nav>
+        <div className="side" data-open={open || undefined}>
+          <div className="brand"><Logo size={30} />Tomato AI<button className="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button></div>
+          <nav aria-label="Main">{NAV.map(([group, items]) => <div key={group}><p>{group}</p>
+            {items.map(([to, name, icon]) => <Link key={to} href={to} onClick={() => setOpen(false)} aria-current={(to === '/' ? path === '/' : path.startsWith(to)) ? 'page' : undefined}><Icon name={icon} />{name}</Link>)}
+          </div>)}</nav>
+          <footer>{me.data.email}{me.data.role === 'viewer' && ' (read-only)'}<div className="row between"><button onClick={switchTheme}>Light or dark</button><button onClick={signOut}>Sign out</button></div></footer>
+        </div>
         <main><Boundary key={path}>
           <Switch>
             <Route path="/" component={Overview} />
@@ -58,8 +77,13 @@ function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   return (
     <div className="login">
-      <form className="panel" onSubmit={(e) => { e.preventDefault(); send.mutate(['POST', '/api/auth/login', form]) }}>
-        <div className="brand" style={{ padding: 0 }}>Tomato AI Platform</div>
+      <aside>
+        <div className="brand"><Logo size={34} />Tomato AI Platform</div>
+        <p>Every model call, through one gateway.</p>
+        <Logo size={520} />
+      </aside>
+      <form onSubmit={(e) => { e.preventDefault(); send.mutate(['POST', '/api/auth/login', form]) }}>
+        <h1>Sign in</h1>
         <label>Email<input type="email" autoComplete="username" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
         <label>Password<input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
         <Problem error={send.error} />
