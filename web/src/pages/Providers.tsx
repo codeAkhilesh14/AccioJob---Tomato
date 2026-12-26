@@ -8,7 +8,7 @@ const Circuit = ({ c }: { c: { state: keyof typeof TONE; at?: number } }) => <><
 export const Providers = () => (
   <Page title="Providers">
     <Loaded query={useGet('/api/providers', 3000)}>{({ providers, chaos, models, queue }) => <>
-      <Panel title="Circuit breakers" aside="Opens after 5 failures in 30 s when at least half of calls fail. Tests again after 15 s.">
+      <Panel title="Circuit breakers" aside="Opens after 5 failures in a row, or when half of the calls in 30 s fail. Tests again after 15 s.">
         <Table rows={providers as any[]} rowKey={(p) => p.name} empty="No provider is configured. Add an API key to the environment." columns={[
           { head: 'Provider', cell: (p) => p.name }, { head: 'Circuit', cell: (p) => <Circuit c={p.circuit} /> },
         ]} />

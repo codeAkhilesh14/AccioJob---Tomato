@@ -73,16 +73,16 @@ claude mcp add --transport http tomato $SITE/mcp --header "Authorization: Bearer
 
 | | Feature | Status |
 |---|---|---|
-| M1 | Chat completions, SSE, tool calls, team keys | done |
+| M1 | Chat completions, SSE, tool calls, team keys | done on mocks, no real provider yet |
 | M2 | Policies, fallback, retries with backoff, circuit breaker, chaos header | done |
 | M3 | ₹ and token budgets, requests per minute, usage accounting | done |
 | M4 | Semantic cache with wrong-answer checks | done |
-| M5 | PII redaction, blocked topics, schema validation and repair | done |
-| M6 | Prompt versions, datasets, comparison runs, promotion | done |
+| M5 | PII redaction, blocked topics, schema validation and repair | done; topics asked about indirectly need a real model to judge |
+| M6 | Prompt versions, datasets, comparison runs, promotion | done; no scores from real models yet |
 | M7 | Traces and dashboard | done |
-| M8 | Refund agent | done |
+| M8 | Refund agent | done with a scripted model, not yet with a real one |
 | G1 | Admin UI | done |
-| G2 | Load test | runs; the server number is still to be measured |
+| G2 | Load test | runs; the 50 ms target is not met reliably on a laptop, server not measured |
 | G3 | Shadow traffic and report | done |
 | Bonus | MCP server, A/B routing with online metrics, Hindi PII | done |
 
@@ -101,13 +101,16 @@ CI runs both against real Postgres and Redis, plus type checks, a dependency aud
 
 50 concurrent streams, 300 ms to first token, about one second per stream. Every question is new, which is the cache's worst case.
 
-| Machine | Requests | Failed | Overhead p50 | Overhead p95 |
+Laptop with a 2-core i3-10110U, PGlite, and the load generator on the same machine:
+
+| Run | Requests | Failed | Overhead p50 | Overhead p95 |
 |---|---|---|---|---|
-| Laptop, 2-core i3-10110U, PGlite, load generator on the same machine, run 1 | 600 | 0 | 23 ms | 114 ms |
-| Same laptop, run 2 | not recorded | not recorded | 19 ms | 42 ms |
+| 1 | 410 | 0 | 25 ms | 79 ms |
+| 2 | 450 | 0 | 20 ms | 49 ms |
+| 3 | 401 | 0 | 17 ms | 48 ms |
 | Server | | | to be measured | to be measured |
 
-The 50 ms target is not proven yet: the laptop runs land on both sides of it. With the cache bypassed, p95 was 7 ms, so nearly all overhead is the cache lookup. To repeat:
+The target of p95 under 50 ms is not proven yet. Three earlier runs with a 1 second provider timeout gave p95 86, 215 and 61 ms, and 4 of 1,200 requests failed when the laptop stalled past that timeout. The default timeout is 20 seconds. Most of the overhead is the cache lookup: with the cache bypassed, p95 was 7 ms. To repeat:
 
 ```bash
 MOCK_DELAY_MS=300 MOCK_CHUNK_DELAY_MS=60 npm run test:e2e -- --hold    # terminal 1

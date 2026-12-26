@@ -11,6 +11,9 @@ const wouldHit = async (a: string, b: string) => {
 }
 
 const DIFFERENT = [
+  ['Is it legal to drive at 16 in India?', 'Is it illegal to drive at 16 in India?'],
+  ['Is the refund full or partial?', 'Is the refund partial?'],
+  ['Explain supervised learning', 'Explain unsupervised learning'],
   ['What is the capital of France?', 'What is the capital of Germany?'],
   ['Convert 10 USD to INR', 'Convert 20 USD to INR'],
   ['Convert USD to INR', 'Convert INR to USD'],

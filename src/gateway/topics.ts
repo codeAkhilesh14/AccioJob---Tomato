@@ -15,7 +15,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 /**
  * Decides whether the user is asking about a topic the team blocks. The topic named outright is
  * a match. Otherwise a cheap model judges the meaning, remembered per text. If no model is
- * reachable, embeddings decide, so an outage never switches the policy off.
+ * reachable, embeddings decide. They are weaker and miss some implied questions, medical ones above all.
  */
 export async function blockedTopic(team: Team, messages: Message[], run: RunOptions): Promise<Verdict | undefined> {
   const topics = team.blocked_topics

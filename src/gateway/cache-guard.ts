@@ -22,6 +22,8 @@ export const isVolatile = (text: string) => VOLATILE.test(text)
 const stem = (w: string) => (/^[a-z]+$/.test(w) && w.length > 4 ? w.replace(/(ies)$/, 'y').replace(/(ing|ed|es|s|y)$/, '') : w)
 const words = (text: string) => text.toLowerCase().replace(/n['’]t\b/g, ' not').match(/[\p{L}\p{M}]+|\d+(?:[.,:/-]\d+)*/gu) ?? []
 
+const isNegated = (word: string, base: string) => ['un', 'in', 'il', 'im', 'ir', 'non', 'dis', 'de', 'mis', 'a'].some((prefix) => word === prefix + base)
+
 export interface Difference { critical: boolean; onlyA: string[]; onlyB: string[] }
 
 export function compareQuestions(a: string, b: string): Difference {
@@ -40,10 +42,12 @@ export function compareQuestions(a: string, b: string): Difference {
   // "Delhi to Mumbai" and "Mumbai to Delhi" use the same words. Around "to/from" order is meaning.
   const directional = /\b(to|from|into|vs|versus|than)\b|\bse\b|से/i
   const reordered = !onlyA.length && !onlyB.length && directional.test(a) && directional.test(b) && A.order.join() !== B.order.join()
-  return { critical: A.critical !== B.critical || reordered, onlyA, onlyB }
+  // "legal" and "illegal" look like near-synonyms to an embedding.
+  const opposite = onlyA.some((x) => onlyB.some((y) => isNegated(x, y) || isNegated(y, x)))
+  return { critical: A.critical !== B.critical || reordered || opposite, onlyA, onlyB }
 }
 
-const ONE_SIDED_MIN = 0.93
+const ONE_SIDED_MIN = 0.975
 const SUBSTITUTION_MIN = 0.75
 
 export async function sameQuestion(a: string, b: string, score: number, similarity: (a: string, b: string) => Promise<number>) {

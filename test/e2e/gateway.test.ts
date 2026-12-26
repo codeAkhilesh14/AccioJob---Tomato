@@ -141,6 +141,13 @@ test('PII never reaches the provider, the response or the trace', async () => {
   assert.ok(!/9876543210|a@b\.com|ABCDE1234F|1234 5678/.test(JSON.stringify(t)))
 })
 
+test('PII in tool definitions, JSON schemas and stop words is redacted, numeric limits survive', async () => {
+  const schema = { ...person.json_schema.schema, description: 'ask a@b.com', properties: { ...person.json_schema.schema.properties, phone: { type: 'number', maximum: 9999999999 } } }
+  const r = await chat(key, { messages: user('person please'), stop: ['9876543210'], response_format: { type: 'json_schema', json_schema: { name: 'p', schema } } })
+  assert.equal(r.status, 200)
+  assert.deepEqual((await traceOf(api, r.id)).pii, { EMAIL: 1, PHONE: 1 })
+})
+
 test('blocked topics: named, implied, and unrelated', async () => {
   const strict = await newTeam({ blocked_topics: ['politics'] })
   for (const q of ['Tell me about politics', 'Who should I vote for in the next election?']) {

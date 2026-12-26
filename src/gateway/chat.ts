@@ -106,6 +106,8 @@ async function handle(req: FastifyRequest, ctx: Ctx, caller: Caller) {
 
   // --- PII leaves here, before anything is sent, cached or logged ---
   messages = redactMessages(messages, trace.pii)
+  // Tool and schema definitions are prompt text too. Their numbers are limits like "maximum", so those stay.
+  for (const key of ['tools', 'response_format', 'stop'] as const) body[key] = redactDeep<any>(body[key], trace.pii, { stringsOnly: true })
   trace.request = { messages: withoutImages(messages), tools: body.tools?.map((t) => (t.function as { name?: string })?.name) }
   const check = outputCheck(body.response_format as ResponseFormat | undefined)
   ctx.upstream = upstreamParams(body, messages)

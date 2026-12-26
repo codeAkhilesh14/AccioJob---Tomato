@@ -1,13 +1,13 @@
 /**
  * Circuit breaker, one circuit per key (a provider name).
  *
- * closed     requests flow. Opens when, within the window, at least `minFailures` calls failed
- *            and they are at least half of all calls.
+ * closed     requests flow. Opens after `minFailures` failures in a row (a hard outage), or when
+ *            the window holds that many and they are at least half of all calls (a flaky provider).
  * open       calls are refused for `cooldownMs`, so a dead provider costs no latency.
  * half-open  after the cooldown one probe is let through. Success closes, failure re-opens.
  */
 export type BreakerState = 'closed' | 'open' | 'half-open'
-interface Circuit { state: BreakerState; openedAt: number; probeAt: number; events: { at: number; ok: boolean }[] }
+interface Circuit { state: BreakerState; openedAt: number; probeAt: number; streak: number; events: { at: number; ok: boolean }[] }
 
 export class CircuitBreaker {
   #circuits = new Map<string, Circuit>()
@@ -22,7 +22,7 @@ export class CircuitBreaker {
 
   #get(key: string) {
     let c = this.#circuits.get(key)
-    if (!c) this.#circuits.set(key, (c = { state: 'closed', openedAt: 0, probeAt: 0, events: [] }))
+    if (!c) this.#circuits.set(key, (c = { state: 'closed', openedAt: 0, probeAt: 0, streak: 0, events: [] }))
     return c
   }
 
@@ -57,7 +57,7 @@ export class CircuitBreaker {
     const c = this.#get(key)
     this.#record(c, false)
     const failures = c.events.filter((e) => !e.ok).length
-    if (c.state === 'half-open' || (failures >= this.#opts.minFailures && failures * 2 >= c.events.length)) {
+    if (c.state === 'half-open' || c.streak >= this.#opts.minFailures || (failures >= this.#opts.minFailures && failures * 2 >= c.events.length)) {
       c.openedAt = this.#now()
       this.#set(key, c, 'open')
     }
@@ -65,6 +65,7 @@ export class CircuitBreaker {
 
   #record(c: Circuit, ok: boolean) {
     const now = this.#now()
+    c.streak = ok ? 0 : now - (c.events.at(-1)?.at ?? now) < this.#opts.windowMs ? c.streak + 1 : 1
     c.events = c.events.filter((e) => now - e.at < this.#opts.windowMs)
     c.events.push({ at: now, ok })
   }

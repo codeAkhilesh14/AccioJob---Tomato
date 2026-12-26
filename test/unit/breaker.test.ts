@@ -20,9 +20,19 @@ test('opens after five failures and refuses calls', () => {
 })
 test('stays closed while most calls succeed', () => {
   const { b, fail } = setup()
-  for (let i = 0; i < 10; i++) b.success('p')
-  fail(6)
+  for (let i = 0; i < 10; i++) { b.success('p'); if (i % 2) fail(1) }
   assert.equal(b.state('p'), 'closed')
+})
+test('a hard outage opens at once, however many calls succeeded just before', () => {
+  const { b, fail } = setup()
+  for (let i = 0; i < 500; i++) b.success('p')
+  fail(5)
+  assert.equal(b.state('p'), 'open')
+})
+test('a flaky provider opens once half of the calls fail', () => {
+  const { b, fail } = setup()
+  for (let i = 0; i < 5; i++) { fail(1); if (i < 4) b.success('p') }
+  assert.equal(b.state('p'), 'open')
 })
 test('old failures fall out of the window', () => {
   const { b, fail, tick } = setup()

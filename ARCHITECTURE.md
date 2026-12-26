@@ -32,7 +32,7 @@ Dotted lines are never awaited by a caller. Everything is one TypeScript codebas
 ## One request
 
 1. **Authenticate.** The key's SHA-256 is looked up in memory, then in Postgres. If Postgres is down, known teams keep working from memory.
-2. **Redact.** Phone, email, Aadhaar, PAN and Hindi names are replaced before anything is sent, cached or logged. Values are not put back into the answer.
+2. **Redact.** Phone, email, Aadhaar, PAN and Hindi names are replaced in messages, tool definitions, schemas and stop words before anything is sent, cached or logged. Values are not put back into the answer.
 3. **Plan.** Models that fit the request are sorted by the policy. The first is the choice, the rest are the fallback order.
 4. **Admit.** One Lua script checks requests per minute and both budgets, and holds a reservation.
 5. **Check topics.** Only for teams with a policy: exact name, remembered verdict, then a small model.
@@ -59,7 +59,7 @@ A stream can fall back until its first useful chunk, because nothing has been se
 
 One circuit per provider, in [breaker.ts](src/gateway/breaker.ts).
 
-- **Closed** is normal. It **opens** when at least 5 calls failed in the last 30 seconds and they are at least half of all calls. Both conditions matter: the first ignores blips, the second ignores a normal error rate on heavy traffic.
+- **Closed** is normal. It **opens** after 5 failures in a row, which is a hard outage. It also opens when at least 5 of the last 30 seconds' calls failed and they are at least half of all calls, which is a flaky provider. A few scattered errors on heavy traffic do neither.
 - **Open** skips the provider for 15 seconds, so a dead provider costs no waiting.
 - **Half-open** lets one probe through. Success closes the circuit, failure opens it again. A probe that never reports back stops blocking after 30 seconds.
 
@@ -75,7 +75,7 @@ Similarity alone is not safe. With our model, "cancel **after** dispatch" and "c
 2. Similarity above the team's threshold, 0.88 by default.
 3. The words that differ must be harmless ([cache-guard.ts](src/gateway/cache-guard.ts)): same numbers, same negation and bounding words, same direction in "from A to B". A swapped word must be a synonym, and an added detail must barely move the meaning.
 
-Never cached: tool calls, messages with redacted data (two people's messages would look the same), and questions about "today", "my order" and the like. The tests hold 18 pairs that must never match, some in Hindi.
+Never cached: tool calls, messages with redacted data (two people's messages would look the same), and questions about "today", "my order" and the like. The tests hold 21 pairs that must never match, some in Hindi.
 
 This gives up some hits. A miss costs a fraction of a rupee, a wrong answer costs a customer.
 
@@ -85,7 +85,7 @@ The embedding model runs inside the gateway, so the cache does not depend on a p
 
 Requests in flight hold an estimate, so 50 parallel calls cannot all pass a nearly empty budget. A request is admitted while `spent + held < budget`, so a team can overshoot by about one request. Afterwards the estimate is replaced by the provider's own token count. If a client hangs up mid-stream there is no count, so tokens are estimated and the trace says so.
 
-Months follow Indian time. If Redis loses its data, spend is rebuilt from the traces. **If Redis is unreachable, requests pass without limits.** We chose availability, because the outage that started this project cost three hours of customer support.
+Months follow Indian time. If Redis loses its data, spend is rebuilt from the traces. **If Redis is unreachable, requests pass without limits**, about 0.7 seconds slower each. We chose availability, because the outage that started this project cost three hours of customer support.
 
 ### Queue on Redis lists
 
