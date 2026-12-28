@@ -10,6 +10,11 @@ One OpenAI-compatible gateway for every product team at Tomato, a food delivery 
 
 **Live:** [tomato.thornique.in](https://tomato.thornique.in), OpenAI base URL `https://tomato.thornique.in/v1`
 
+| Live demo login | |
+|---|---|
+| Email | `admin@tomato.local` |
+| Password | `ADMIN_PASSWORD=` (the `=` at the end is part of it) |
+
 ![Overview page: a map of requests from teams through the gateway to models and cache, with latency, spend and cache hit rate](docs/screenshots/overview.png)
 
 **Contents:** [Features](#features) · [Architecture](#architecture) · [Quick start](#quick-start) · [Using the API](#using-the-api) · [Admin UI](#admin-ui) · [Configuration](#configuration) · [Testing](#testing) · [Performance](#performance) · [Deployment](#deployment) · [Security](#security) · [Status and limits](#status-and-limits)
@@ -77,6 +82,8 @@ npm run dev
 Put `GROQ_API_KEY` and `GEMINI_API_KEY` in `.env` for real answers. With neither key, two local mock providers answer, so you can still explore everything. The mocks are refused when `NODE_ENV=production`.
 
 ### Test logins
+
+For your own copy. The login for the live site is at the [top of this page](#tomato-ai-platform).
 
 | Role | Email | Password | Can |
 |---|---|---|---|
